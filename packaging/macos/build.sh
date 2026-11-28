@@ -15,7 +15,7 @@ if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
   echo "Run this build on an Apple Silicon Mac." >&2
   exit 1
 fi
-for tool in go cmake pkg-config swiftc hdiutil codesign; do
+for tool in go cmake pkg-config swift swiftc iconutil hdiutil codesign; do
   command -v "$tool" >/dev/null || { echo "Missing build tool: $tool" >&2; exit 1; }
 done
 if [[ ! -f .build/opencv/lib/pkgconfig/opencv4.pc ]]; then
@@ -32,6 +32,9 @@ if [[ -e "$STAGE" ]]; then
 fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Licenses" dist
 cp packaging/macos/Info.plist "$APP/Contents/Info.plist"
+swift -module-cache-path "$ROOT/.build/swift-cache" packaging/macos/render-icon.swift \
+  "$ROOT/packaging/macos/AutoClick.svg" "$ROOT/.build/AutoClick.iconset"
+iconutil -c icns "$ROOT/.build/AutoClick.iconset" -o "$APP/Contents/Resources/AutoClick.icns"
 go build -tags opencvstatic -trimpath -ldflags='-s -w' -o "$APP/Contents/MacOS/auto-click" .
 swiftc -O -target arm64-apple-macos13.0 -module-cache-path "$ROOT/.build/swift-cache" \
   packaging/macos/Launcher.swift -o "$APP/Contents/MacOS/AutoClick" \
@@ -100,7 +103,7 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun stapler staple "$APP"
 fi
 
-DMG="$ROOT/dist/Auto-Click-1.0.0-apple-silicon.dmg"
+DMG="$ROOT/dist/Auto-Click-1.0.1-apple-silicon.dmg"
 hdiutil create -volname "Auto Click" -srcfolder "$STAGE" -format UDZO -ov "$DMG"
 if [[ "$IDENTITY" != - ]]; then
   codesign --force --sign "$IDENTITY" --timestamp "$DMG"

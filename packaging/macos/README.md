@@ -21,6 +21,10 @@ The DMG and its SHA-256 checksum are written to `dist/`.
 Remove `.build/dmg-stage` before a subsequent build.
 The packaging script rejects dependencies outside macOS system libraries.
 
+The app icon is generated from `AutoClick.svg` during the build.
+The native AppKit renderer creates all standard icon sizes with transparent
+corners, and `iconutil` assembles them into the bundled `.icns` file.
+
 Install the app by dragging it to Applications.
 Choose a folder containing your own PNG/JPEG templates,
 grant Accessibility and Screen Recording access,

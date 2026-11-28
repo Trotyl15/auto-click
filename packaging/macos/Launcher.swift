@@ -69,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         logs.isEditable = false
         logs.isRichText = false
         logs.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        logs.textColor = .textColor
+        logs.backgroundColor = .textBackgroundColor
         logs.autoresizingMask = [.width]
         logs.isVerticallyResizable = true
         logs.textContainer?.widthTracksTextView = true
@@ -178,7 +180,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func appendLog(_ text: String) {
-        logs.textStorage?.append(NSAttributedString(string: text))
+        logs.textStorage?.append(NSAttributedString(string: text, attributes: [
+            .foregroundColor: NSColor.textColor,
+            .font: logs.font ?? NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+        ]))
         if logs.string.utf16.count > 60000 {
             logs.textStorage?.deleteCharacters(in: NSRange(location: 0, length: logs.string.utf16.count - 40000))
         }

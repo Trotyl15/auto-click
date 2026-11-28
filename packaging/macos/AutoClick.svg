@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" role="img" aria-labelledby="title description">
+  <title id="title">Auto Click — fox and clicking pointer</title>
+  <desc id="description">A minimal ivory fox inspired by Onmyoji's Hakuzosu, with red eyes and a forehead flame. A small vermilion pointer and click marks represent the app's clicking function.</desc>
+  <rect x="16" y="16" width="224" height="224" rx="50" fill="#27243D"/>
+
+  <!-- The fox keeps only its silhouette, eyes, and signature red flame. -->
+  <path d="M 66 51 Q 94 60 110 84 Q 128 78 146 84 Q 162 60 190 51 L 187 108 Q 199 127 200 145 L 208 153 L 191 161 Q 169 190 139 201 Q 128 206 117 201 Q 87 190 65 161 L 48 153 L 56 145 Q 57 127 69 108 Z" fill="#F6F1E7"/>
+  <path d="M 128 91 C 128 102 115 105 118 113 Q 120 120 128 123 Q 136 120 138 113 C 141 105 128 102 128 91 Z" fill="#BD4652"/>
+  <path d="M 79 130 Q 97 129 110 142 Q 92 148 82 138 Z M 177 130 Q 159 129 146 142 Q 164 148 174 138 Z" fill="#BD4652"/>
+  <path d="M 122 166 Q 128 163 134 166 L 128 173 Z" fill="#795362"/>
+
+  <!-- A pointer makes the click function explicit without a separate badge. -->
+  <path d="M 173 167 V 210 L 184 200 L 192 217 L 202 212 L 194 195 H 208 Z" fill="#BD4652" stroke="#27243D" stroke-width="2.5" stroke-linejoin="round"/>
+  <g fill="none" stroke="#BD4652" stroke-width="3.5" stroke-linecap="round">
+    <path d="M 164 157 L 160 153 M 175 152 V 146 M 158 167 H 152"/>
+  </g>
+</svg>
