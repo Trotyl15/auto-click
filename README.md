@@ -1,4 +1,17 @@
 # auto-click
+
+## 独立 macOS App / DMG
+
+下载独立应用：[最新 Release](https://github.com/Trotyl15/auto-click/releases/latest)。
+
+新增 Apple Silicon 独立应用打包方式，使用者无需安装 Go、Homebrew 或 OpenCV。
+打开 DMG，将 Auto Click 拖入 Applications，选择截图文件夹后点击 Start。
+首次使用需授予「辅助功能」和「屏幕录制」权限，并重启应用。
+当前版本保留原项目 Retina（2×）屏幕假设。
+本地构建默认未经过 Apple 公证，公开分发前建议使用 Developer ID 签名并公证。
+
+构建方法及签名说明见 [macOS 打包说明](packaging/macos/README.md)。
+
 适用于mac的游戏自动点击脚本，可用于阴阳师、明日方舟等游戏，使用了一些手段进行防检测
 
 ## 使用

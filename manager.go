@@ -35,6 +35,9 @@ func NewManager(cfg ManagerConfig) Manager {
 	files, err := ioutil.ReadDir(cfg.ImgPath)
 	fmt.Println(err)
 	for _, imgFile := range files {
+		if imgFile.IsDir() || imgFile.Name()[0] == '.' {
+			continue
+		}
 		if reader, err := os.Open(filepath.Join(cfg.ImgPath, imgFile.Name())); err == nil {
 			defer reader.Close()
 
@@ -52,7 +55,7 @@ func NewManager(cfg ManagerConfig) Manager {
 
 			fmt.Println("已读取", imgFile.Name())
 			imgInfos = append(imgInfos, ImgInfo{
-				path:    cfg.ImgPath + imgFile.Name(),
+				path:    filepath.Join(cfg.ImgPath, imgFile.Name()),
 				ImgMaxX: im.Width,
 				ImgMaxY: im.Height,
 				Img:     img,

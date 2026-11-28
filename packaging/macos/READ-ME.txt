@@ -1,0 +1,27 @@
+Auto Click — Apple Silicon Mac, macOS 13 or later
+
+1. Drag Auto Click.app to Applications.
+2. Open Auto Click from Applications.
+3. Click Choose image folder and select your own PNG/JPEG button screenshots.
+   Example Images contains the original project's sample templates.
+   Keep only images in your chosen folder; other visible files cannot be loaded.
+4. Click Permissions and allow Auto Click under Privacy & Security:
+   Accessibility, and Screen Recording (Screen & System Audio Recording on
+   newer macOS). Quit and reopen the app after changing Screen Recording.
+5. Click Start, then switch to your target window. Click Stop or press Command-Q
+   in Auto Click to stop. Quitting the app also stops the clicking process.
+
+Go, Homebrew, and OpenCV are included or unnecessary on the recipient's Mac.
+This version retains the original project's Retina (2x) display assumption.
+Use a Retina display and capture templates at the same scale as the target.
+
+Distribution signing
+The local build is ad-hoc signed, not Apple-notarized. macOS may block a copy
+downloaded from the internet. If you trust its source, try opening the app,
+then go to System Settings > Privacy & Security > Open Anyway.
+For normal public distribution without that warning, the publisher must sign
+with an Apple Developer ID and notarize it. See packaging/macos/README.md.
+
+Source: https://github.com/WinterBokeh/auto-click
+
+This software is based in part on the work of the Independent JPEG Group.
