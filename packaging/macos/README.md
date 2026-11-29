@@ -18,6 +18,10 @@ bash packaging/macos/build.sh
 The first build downloads and compiles OpenCV and Go dependencies.
 Build dependencies stay in `.build/` apart from the installed build tools.
 The DMG and its SHA-256 checksum are written to `dist/`.
+An additional `.dmg.zip` preserves the DMG file's custom Finder icon when
+extracted using macOS Archive Utility.
+A plain HTTP download cannot preserve a file's Finder icon metadata;
+the direct DMG still includes the mounted disk's icon and the app icon.
 Remove `.build/dmg-stage` before a subsequent build.
 The packaging script rejects dependencies outside macOS system libraries.
 
@@ -31,6 +35,31 @@ grant Accessibility and Screen Recording access,
 then restart the app and click Start.
 The original algorithm assumes a Retina (2×) display.
 Stop or quit the app to stop its worker process.
+
+## Permissions
+
+Start checks Accessibility and Screen Recording independently.
+If Screen Recording preflight reports no access,
+a ScreenCaptureKit query checks whether access actually works.
+A denied query is not repeated on every Start click;
+the Permissions button allows an explicit retry.
+Already granted permissions are not requested again by the app.
+
+Always launch the installed copy in Applications.
+After replacing an ad-hoc signed build, macOS can retain a grant for the
+previous binary while denying the new copy.
+Quit all copies, remove the obsolete entry from the affected permission list,
+add the installed app again, and relaunch.
+This app cannot reset or override macOS permissions;
+consistent Developer ID signing is required for continuity across updates.
+
+Run the permission regression checks without changing system permissions:
+
+```sh
+swiftc packaging/macos/Permissions.swift packaging/macos/tests/main.swift \
+  -o .build/permission-tests
+.build/permission-tests
+```
 
 ## Signing for public downloads
 

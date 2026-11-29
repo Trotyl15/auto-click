@@ -3,6 +3,7 @@
 ## 独立 macOS App / DMG
 
 下载独立应用：[最新 Release](https://github.com/Trotyl15/auto-click/releases/latest)。
+如需下载后的 DMG 文件本身显示自定义图标，请选择 `.dmg.zip` 并使用 macOS 自带归档工具解压。
 
 新增 Apple Silicon 独立应用打包方式，使用者无需安装 Go、Homebrew 或 OpenCV。
 打开 DMG，将 Auto Click 拖入 Applications，选择截图文件夹后点击 Start。

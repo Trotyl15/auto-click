@@ -15,9 +15,10 @@ if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
   echo "Run this build on an Apple Silicon Mac." >&2
   exit 1
 fi
-for tool in go cmake pkg-config swift swiftc iconutil hdiutil codesign; do
+for tool in go cmake pkg-config swift swiftc iconutil hdiutil codesign ditto; do
   command -v "$tool" >/dev/null || { echo "Missing build tool: $tool" >&2; exit 1; }
 done
+xcrun --find SetFile >/dev/null
 if [[ ! -f .build/opencv/lib/pkgconfig/opencv4.pc ]]; then
   bash packaging/macos/build-opencv.sh
 fi
@@ -36,9 +37,10 @@ swift -module-cache-path "$ROOT/.build/swift-cache" packaging/macos/render-icon.
   "$ROOT/packaging/macos/AutoClick.svg" "$ROOT/.build/AutoClick.iconset"
 iconutil -c icns "$ROOT/.build/AutoClick.iconset" -o "$APP/Contents/Resources/AutoClick.icns"
 go build -tags opencvstatic -trimpath -ldflags='-s -w' -o "$APP/Contents/MacOS/auto-click" .
+cat packaging/macos/Permissions.swift packaging/macos/Launcher.swift > "$ROOT/.build/Launcher.swift"
 swiftc -O -target arm64-apple-macos13.0 -module-cache-path "$ROOT/.build/swift-cache" \
-  packaging/macos/Launcher.swift -o "$APP/Contents/MacOS/AutoClick" \
-  -framework AppKit -framework ApplicationServices -framework CoreGraphics
+  "$ROOT/.build/Launcher.swift" -o "$APP/Contents/MacOS/AutoClick" \
+  -framework AppKit -framework ApplicationServices -framework CoreGraphics -framework ScreenCaptureKit
 
 # Fail rather than accidentally requiring Homebrew on recipients' Macs.
 for binary in "$APP/Contents/MacOS/"*; do
@@ -103,8 +105,21 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun stapler staple "$APP"
 fi
 
-DMG="$ROOT/dist/Auto-Click-1.0.1-apple-silicon.dmg"
-hdiutil create -volname "Auto Click" -srcfolder "$STAGE" -format UDZO -ov "$DMG"
+VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' packaging/macos/Info.plist)
+DMG="$ROOT/dist/Auto-Click-$VERSION-apple-silicon.dmg"
+WRITABLE_DMG="$ROOT/.build/AutoClick-writable.dmg"
+MOUNT="$ROOT/.build/dmg-mount"
+cp "$APP/Contents/Resources/AutoClick.icns" "$STAGE/.VolumeIcon.icns"
+hdiutil create -volname "Auto Click" -fs HFS+ -srcfolder "$STAGE" -format UDRW -ov "$WRITABLE_DMG"
+hdiutil attach -readwrite -nobrowse -mountpoint "$MOUNT" "$WRITABLE_DMG"
+trap 'hdiutil detach "$MOUNT" >/dev/null 2>&1 || true' EXIT
+xcrun SetFile -a C "$MOUNT"
+hdiutil detach "$MOUNT"
+trap - EXIT
+hdiutil convert "$WRITABLE_DMG" -format UDZO -ov -o "$DMG"
+# Finder's downloaded-file icon lives in metadata, unlike the mounted volume icon.
+swift -module-cache-path "$ROOT/.build/swift-cache" packaging/macos/set-file-icon.swift \
+  "$APP/Contents/Resources/AutoClick.icns" "$DMG"
 if [[ "$IDENTITY" != - ]]; then
   codesign --force --sign "$IDENTITY" --timestamp "$DMG"
 fi
@@ -113,6 +128,8 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun stapler staple "$DMG"
 fi
 hdiutil verify "$DMG"
+ditto -c -k --sequesterRsrc "$DMG" "$DMG.zip"
 cd "$ROOT/dist"
 shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256"
+shasum -a 256 "$(basename "$DMG").zip" > "$(basename "$DMG").zip.sha256"
 echo "Built: $DMG"

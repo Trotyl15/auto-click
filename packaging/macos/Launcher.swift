@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import CoreGraphics
+import ScreenCaptureKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow!
@@ -14,6 +15,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var folder: URL?
     private var worker: Process?
     private var stopping = false
+    private var checkingPermissions = false
+    private let permissionChecks = PermissionChecks(
+        accessibilityStatus: { AXIsProcessTrusted() },
+        screenRecordingStatus: { CGPreflightScreenCaptureAccess() },
+        probeScreenRecording: { completion in
+            SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { content, error in
+                DispatchQueue.main.async { completion(content != nil && error == nil) }
+            }
+        },
+        requestAccessibility: {
+            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(options)
+        }
+    )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 500),
@@ -111,22 +126,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func showPermissions() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
-        _ = CGRequestScreenCaptureAccess()
-        let alert = NSAlert()
-        alert.messageText = "Allow Auto Click in System Settings"
-        alert.informativeText = "Under Privacy & Security, enable Auto Click in Accessibility and Screen Recording (called Screen & System Audio Recording on newer macOS). Quit and reopen Auto Click after changing Screen Recording access."
-        alert.addButton(withTitle: "Open Privacy & Security")
-        alert.addButton(withTitle: "OK")
-        if alert.runModal() == .alertFirstButtonReturn,
-           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security") {
-            NSWorkspace.shared.open(url)
+        guard !checkingPermissions else { return }
+        checkingPermissions = true
+        permissionChecks.check(retryScreenRecording: true) { [weak self] state in
+            guard let self else { return }
+            self.checkingPermissions = false
+            if state.ready {
+                self.appendLog("Accessibility and Screen Recording are ready.\n")
+                if self.worker == nil { self.status.stringValue = "Permissions ready. Click Start." }
+                return
+            }
+            self.permissionChecks.requestAccessibilityIfNeeded(state)
+            self.explainMissingPermissions(state)
+            let pane = !state.accessibility ? "Privacy_Accessibility" : "Privacy_ScreenCapture"
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
+                NSWorkspace.shared.open(url)
+            }
         }
     }
 
+    private func explainMissingPermissions(_ state: PermissionState) {
+        status.stringValue = "Waiting for \(state.missingNames). Use Permissions… to check access."
+        appendLog("Access unavailable to this running copy: \(state.missingNames).\n")
+        appendLog("App location: \(Bundle.main.bundleURL.path)\n")
+        appendLog("Quit all Auto Click copies, install this version in Applications, and reopen it there after changing permissions. If Settings already shows access enabled after an update, remove the old Auto Click entry and add the installed app again. Ad-hoc signed updates can require a new macOS grant.\n")
+    }
+
     @objc private func start() {
-        guard worker == nil else { return }
+        guard worker == nil, !checkingPermissions else { return }
         guard let folder else {
             chooseFolder()
             return
@@ -135,10 +162,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             status.stringValue = "Enter an interval between 1 and 5000 milliseconds."
             return
         }
-        guard AXIsProcessTrusted(), CGPreflightScreenCaptureAccess() else {
-            showPermissions()
-            return
+        checkingPermissions = true
+        startButton.isEnabled = false
+        chooseButton.isEnabled = false
+        interval.isEnabled = false
+        status.stringValue = "Checking permissions…"
+        permissionChecks.check { [weak self] state in
+            guard let self else { return }
+            self.checkingPermissions = false
+            self.startButton.isEnabled = true
+            self.chooseButton.isEnabled = true
+            self.interval.isEnabled = true
+            guard state.ready else {
+                self.explainMissingPermissions(state)
+                return
+            }
+            self.startWorker(folder: folder, milliseconds: milliseconds)
         }
+    }
+
+    private func startWorker(folder: URL, milliseconds: Int) {
         guard let executable = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("auto-click") else { return }
         let process = Process()
         process.executableURL = executable
@@ -152,6 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             worker = process
             startButton.isEnabled = false
             chooseButton.isEnabled = false
+            interval.isEnabled = false
             stopButton.isEnabled = true
             status.stringValue = "Running. Switch to the target window. Click Stop or press ⌘Q to stop."
             // Drain output before reporting exit so startup errors remain visible.
@@ -168,6 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self.worker = nil
                     self.startButton.isEnabled = true
                     self.chooseButton.isEnabled = true
+                    self.interval.isEnabled = true
                     self.stopButton.isEnabled = false
                     self.status.stringValue = process.terminationStatus == 0 || self.stopping
                         ? "Stopped" : "Stopped with an error. See the log below."

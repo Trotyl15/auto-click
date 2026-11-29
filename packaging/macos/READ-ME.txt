@@ -1,11 +1,15 @@
 Auto Click — Apple Silicon Mac, macOS 13 or later
 
+For a custom Finder icon on the DMG file itself, download the .dmg.zip asset
+and extract it with macOS Archive Utility. A directly downloaded .dmg may
+have the generic disk-image file icon; its mounted disk and app have our icon.
+
 1. Drag Auto Click.app to Applications.
 2. Open Auto Click from Applications.
 3. Click Choose image folder and select your own PNG/JPEG button screenshots.
    Example Images contains the original project's sample templates.
    Keep only images in your chosen folder; other visible files cannot be loaded.
-4. Click Permissions and allow Auto Click under Privacy & Security:
+4. Click Permissions to check access. If needed, allow Auto Click under Privacy & Security:
    Accessibility, and Screen Recording (Screen & System Audio Recording on
    newer macOS). Quit and reopen the app after changing Screen Recording.
 5. Click Start, then switch to your target window. Click Stop or press Command-Q
@@ -14,6 +18,15 @@ Auto Click — Apple Silicon Mac, macOS 13 or later
 Go, Homebrew, and OpenCV are included or unnecessary on the recipient's Mac.
 This version retains the original project's Retina (2x) display assumption.
 Use a Retina display and capture templates at the same scale as the target.
+
+If permissions are already enabled
+Quit every running copy of Auto Click. Replace the app in Applications and
+launch that installed copy, rather than running it from the DMG. The log now
+identifies the unavailable permission and the location of the running app.
+If an older permission entry remains after an update, remove that Auto Click
+entry from the relevant Privacy & Security list and add the installed app
+again, then relaunch. Ad-hoc signed updates can require a fresh macOS grant;
+a consistent Developer ID signature is needed for permission continuity.
 
 Distribution signing
 The local build is ad-hoc signed, not Apple-notarized. macOS may block a copy
